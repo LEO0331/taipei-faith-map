@@ -6,6 +6,7 @@ import { getFeatureFlags } from '../../utils/featureFlags';
 import QuietGarden from './QuietGarden';
 import QuietCorner from '../quiet-corner/QuietCorner';
 import './quiet-presence.css';
+import { SoundscapePlayer } from '../soundscape/SoundscapePlayer';
 
 function dialogControls(root: HTMLElement) {
   return [...root.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, summary, iframe, [tabindex]')].filter(control => {
@@ -57,6 +58,7 @@ export default function QuietGardenDialog({ language, onLanguageChange, onClose 
   }}>
     <header className="garden-dialog-header"><button className="text-button" ref={close} onClick={onClose}>{zh ? '返回原本的探索' : 'Return to exploration'}</button><h1 id={heading}>{zh ? '靜心庭院' : 'Quiet Garden'}</h1><LanguageToggle language={language} onChange={onLanguageChange} /></header>
     <p className="garden-service-notice">{zh ? '這是一處中性的共享庭院，可能遇見其他訪客。不必交談，隨時可以離開。你正在探索的教別與場所不會分享；只有進入陪伴或送出留言時才需要匿名訪客驗證。' : 'A neutral shared garden where other visitors may be present. No conversation is needed, and you can leave anytime. Your religion and place selections stay private. Guest verification is only needed to join, submit a note or report one.'}</p>
+    <SoundscapePlayer language={language} />
     {reducedMotion && <p className="garden-system-motion-note">{zh ? '依裝置偏好減少動態效果，所有動作仍可使用。' : 'Motion follows your device’s reduced-motion preference. All actions remain available.'}</p>}
     <QuietGarden language={language} onClose={onClose} enabled={flags.quietPresence} motionEnabled={!reducedMotion} captchaToken={captchaToken}
       notesSlot={flags.quietCorner && (cornerOpen ? <QuietCorner language={language} onClose={() => { setCornerOpen(false); setNoteToken(undefined); requestAnimationFrame(() => cornerInvoker.current?.focus()); }} captchaToken={noteToken}

@@ -1,0 +1,12 @@
+.soundscape-player { border: 1px solid #b6c4b4; border-radius: 12px; background: #f5f7f1; color: #263d32; font-size: 14px; max-width: 100%; }
+.soundscape-player > summary { padding: 10px 14px; cursor: pointer; min-height: 44px; box-sizing: border-box; }
+.soundscape-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 14px 14px; max-width: 560px; }
+.soundscape-controls select { color: inherit; background: white; border: 1px solid #7b8e7f; border-radius: 6px; padding: 8px; min-height: 44px; }
+.soundscape-controls input { width: 120px; min-height: 44px; accent-color: #355e47; }
+.soundscape-controls p { flex-basis: 100%; margin: 0; font-size: 13px; line-height: 1.6; }
+.soundscape-credits { flex-basis: 100%; }
+.soundscape-credits summary { cursor: pointer; padding: 8px 0; }
+.soundscape-credits a { color: #244d3a; text-decoration: underline; }
+.soundscape-player :focus-visible { outline: 3px solid #35654a; outline-offset: 3px; }
+.faith-dialog > .soundscape-player, .garden-dialog > .soundscape-player { margin: 12px 20px; }
+@media (max-width: 600px) { .soundscape-controls { gap: 8px; } .soundscape-controls input { flex: 1; min-width: 80px; } }
