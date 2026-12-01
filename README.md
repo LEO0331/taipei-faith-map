@@ -50,7 +50,7 @@ The initial profiles cover [Songshan Ciyou Temple](https://www.ssjyg.org.tw/Abou
 
 Curated data lives in `placeProfiles.ts` and `traditionContent.ts` alongside the Faith Spaces components, separately from generated JSON. Profile lookup checks the organization ID **and** registered name, district and address; stale or ambiguous matches are withheld. Offline Vitest validation checks nonempty bilingual content, per-claim evidence, source metadata and HTTP(S) URLs, review dates and unique mappings against the current dataset. Source links reject unsafe destinations. All cultural content remains within the lazy-loaded feature.
 
-The release records internal source checking, not religious-community approval. See the [bilingual cultural-content contributor guide](docs/cultural-content.md) for the editorial workflow, source inventory and instructions for adding profiles. Catholic church profiles are deferred because examined dataset records describe orders or offices rather than safely matched church buildings. Ambient audio is deferred because no suitable licensed asset was verified. Ongoing editorial priorities include external cultural review, additional verified profiles and real-device/screen-reader evaluation; no unperformed accessibility or community review is claimed.
+The release records internal source checking, not religious-community approval. See the [bilingual cultural-content contributor guide](docs/cultural-content.md) for the editorial workflow, source inventory and instructions for adding profiles. Catholic church profiles are deferred because examined dataset records describe orders or offices rather than safely matched church buildings. Optional original synthesized soundscapes are now available; see Soundscapes below. Ongoing editorial priorities include external cultural review, additional verified profiles and real-device/screen-reader evaluation; no unperformed accessibility or community review is claimed.
 
 ## V1.2 — Calendar and Cultural Walking Routes
 
@@ -62,7 +62,7 @@ The primary **Map / Calendar / Walking Routes** navigation adds two ways to disc
 
 Curated occurrences live in `src/features/religious-calendar/culturalEvents.ts`; festival references are derived separately by `festivalReferences.ts`. Route definitions live in `src/features/cultural-routes/culturalRoutes.ts`. These modules reuse the shared identity, bilingual-text, date, editorial-status and source checks in `src/utils/curatedContent.ts`, also used by V1.1 profiles. Event and route validation requires exact registered identity and published evidence; routes additionally reject invalid coordinates, repeated stops and records marked inactive. Invalid, ambiguous or pending content is withheld. See the [contributor guide](docs/cultural-content.md#v12-calendar-and-route-contributions) for authoring rules and the V1.2 source inventory, checked on **2026-11-04**.
 
-The collection is manually maintained and intentionally small. There are no automatic event feeds, scraping, lunar-date conversion or guarantees of public access. Source availability and announced arrangements can change. Ongoing priorities are renewed event/source checks, documented external cultural review and real-device/screen-reader evaluation. Ambient audio remains deferred.
+The collection is manually maintained and intentionally small. There are no automatic event feeds, scraping, lunar-date conversion or guarantees of public access. Source availability and announced arrangements can change. Ongoing priorities are renewed event/source checks, documented external cultural review and real-device/screen-reader evaluation. Optional soundscapes are documented below.
 
 ## V1.3 — Historical Timeline and Heritage Stories
 
@@ -88,9 +88,15 @@ The release adds development-only `axe-core` checks and improves source-list hea
 
 ## V1.5a — Faith Moments
 
-Faith Spaces now includes an original small vector visitor. Hotspot text appears immediately while an optional, brief walk and observing gesture runs. Walk, sit, wave, observe and rest controls remain neutral; a new action or closing the scene cancels previous movement. There is no opening animation or audio.
+Faith Spaces now includes an original small vector visitor. Hotspot text appears immediately while an optional, brief walk and observing gesture runs. Walk, sit, wave, observe and rest controls remain neutral; a new action or closing the scene cancels previous movement. There is no opening animation or automatic audio.
 
 Animation On/Off is available throughout the scene. The device's reduced-motion preference takes precedence; an explicit Off setting stays off across scenes. Only this motion preference is stored locally. `VITE_FAITH_MOMENTS_ENABLED=false` hides the visitor and its controls. Shared-service flags remain off by default and are reserved for separately reviewed releases. See [Faith Moments](docs/faith-moments.md) and `.env.example`.
+
+## Soundscapes
+
+The bilingual Soundscape player offers Off, Soft rain and Flowing water across the map, Faith Spaces and Quiet Garden. Audio starts only after Play, fades gently, pauses when the page is hidden, and never resumes automatically. Track and volume preferences stay on this device; playback state is not saved. Files download only on demand and one shared Web Audio player carries sound across navigation.
+
+Both 24-second loops are original procedural synthesis, dedicated under CC0 1.0, with no third-party samples. They are nature-inspired ambience, not field recordings or religious music. See [provenance, hashes and reproduction](docs/audio-sources.md). Run `node scripts/generateSoundscapes.mjs` to regenerate and `npm run test:browser:audio` after a GitHub Pages build to verify browser playback and layout.
 
 ## Data Source
 

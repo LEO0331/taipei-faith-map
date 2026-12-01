@@ -24,6 +24,7 @@ import { buildSummary, filterOrganizations } from './utils/data';
 import { getStoredLanguage, translations } from './utils/i18n';
 import { getFeatureFlags } from './utils/featureFlags';
 import { QuietGardenBoundary, QuietGardenStatus } from './features/quiet-presence/QuietGardenLoader';
+import { SoundscapePlayer, SoundscapeProvider } from './features/soundscape/SoundscapePlayer';
 
 const radiusOptions = [500, 1000, 2000, 5000];
 const FaithSpaceModal = lazy(() => import('./features/faith-spaces/FaithSpaceModal'));
@@ -356,7 +357,7 @@ export function App() {
   };
 
   return (
-    <>
+    <SoundscapeProvider>
     <div className="app" inert={selectedOrganization || gardenOpen ? true : undefined}>
       <a className="skip-link" href="#main-content">{language === 'zh' ? '跳至主要內容' : 'Skip to main content'}</a>
       <header className="app-header">
@@ -370,6 +371,8 @@ export function App() {
           <LanguageToggle language={language} onChange={handleLanguageChange} />
         </div>
       </header>
+
+      <SoundscapePlayer language={language} />
 
       <nav className="discovery-navigation" aria-label={discovery.navigation}>
         {(['map', 'calendar', 'routes', 'heritage'] as const).map(item => <button key={item} type="button" aria-current={mode === item ? 'page' : undefined} onClick={() => navigate(item)}>{discovery[item]}</button>)}
@@ -492,7 +495,7 @@ export function App() {
       <FaithSpaceModal organization={selectedOrganization} language={language} onLanguageChange={handleLanguageChange} onClose={closeFaithSpace} initialPanel={faithSpacePanel}
         organizations={organizations} onNavigateRelated={hasRelatedReturn || routeStoryOrigin ? undefined : openRelatedContent} />
     </Suspense></FaithSpaceBoundary>}
-    </>
+    </SoundscapeProvider>
   );
 }
 

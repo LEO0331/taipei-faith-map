@@ -1,0 +1,20 @@
+Original synthesized soundscapes for Taipei Faith Map
+
+Applies only to rain.wav and water.wav in this directory.
+
+These files were generated specifically for this project by
+scripts/generateSoundscapes.mjs. They contain no third-party recordings,
+samples, music, voices, or religious performances.
+
+CC0 1.0 Universal Public Domain Dedication
+To the extent possible under law, the contributors have waived all copyright
+and related or neighboring rights to these two generated audio files under
+CC0 1.0 Universal. They may be copied, modified, distributed and performed,
+including for commercial purposes, without asking permission. No attribution
+is required. The files are provided without warranty.
+
+Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Deed: https://creativecommons.org/publicdomain/zero/1.0/
+
+This dedication does not change the license of the site's code, illustrations,
+documentation, or any other assets.

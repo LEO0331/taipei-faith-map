@@ -14,6 +14,7 @@ import { getFeatureFlags } from '../../utils/featureFlags';
 import { useVisitorMotion } from '../faith-moments/useVisitorMotion';
 import { VisitorAvatar } from '../faith-moments/VisitorAvatar';
 import { AvatarActions } from '../faith-moments/AvatarActions';
+import { SoundscapePlayer } from '../soundscape/SoundscapePlayer';
 
 type Props = {
   organization: ReligiousOrganization;
@@ -140,6 +141,7 @@ export default function FaithSpaceModal({ organization, language, onLanguageChan
           <p className="faith-overline">{t.exhibition}</p>
           <LanguageToggle language={language} onChange={onLanguageChange} />
         </header>
+        <SoundscapePlayer language={language} />
         <div className="faith-title-row">
           <div><p className="faith-overline">{religionLabels[language][organization.religion]}</p><h1 id={headingId}>{organization.name}</h1></div>
           <p className="faith-scene-title">{config.title[language]}</p>
