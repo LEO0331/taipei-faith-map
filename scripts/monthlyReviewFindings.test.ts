@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectCuratedAuditData } from '../src/features/content-quality/contentAudit';
-import { metadataComparison, monitoringStatus } from './monthlyContentReview';
+import { metadataComparison, monitoringStatus, reviewedCompletionFingerprints } from './monthlyContentReview';
 import { classifyFindings, eventFindings, finding, linkFindings, publicSourceUrl, safeIdentifier } from './monthlyReviewFindings';
 
 describe('monthly review evidence', () => {
@@ -58,6 +58,18 @@ describe('monthly review evidence', () => {
     expect(expired.findings.map(item => item.code)).toEqual(['event-completed']);
     const [stale] = eventFindings(events.map(event => ({ ...event, endDate: '2027-01-10' })), '2026-12-08', []);
     expect(stale.findings.map(item => item.code)).toContain('event-review-window');
+  });
+
+  it('accepts only explicitly reviewed, unchanged completed occurrences', () => {
+    const events = collectCuratedAuditData().events;
+    const completed = eventFindings(events, '2026-12-09', []);
+    const receipt = { id: completed[0].id, fingerprint: completed[0].findings[0].fingerprint, reviewedAt: '2026-12-09', issue: 31 };
+    expect(reviewedCompletionFingerprints(completed, [receipt], '2026-12-09')).toEqual([receipt.fingerprint]);
+    expect(reviewedCompletionFingerprints(completed, [{ ...receipt, fingerprint: '0'.repeat(24) }], '2026-12-09')).toEqual([]);
+    expect(reviewedCompletionFingerprints(completed, [{ ...receipt, reviewedAt: '2026-11-29' }], '2026-12-09')).toEqual([]);
+    expect(reviewedCompletionFingerprints(eventFindings(events, '2026-11-09', []), [receipt], '2026-11-09')).toEqual([]);
+    const changed = eventFindings(events.map(event => ({ ...event, endDate: '2026-12-01' })), '2026-12-09', []);
+    expect(reviewedCompletionFingerprints(changed, [receipt], '2026-12-09')).toEqual([]);
   });
 
   it('redacts raw evidence, credentials and private or unsafe destinations', () => {

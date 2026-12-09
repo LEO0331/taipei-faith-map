@@ -74,6 +74,17 @@ export function monitoringStatus(incomplete: boolean, structural: number, needsR
   return needsReview ? 'Review recommended' : 'No material change detected';
 }
 
+/** Explicit owner-reviewed receipts cover only the exact completed occurrence. */
+export function reviewedCompletionFingerprints(events: ReturnType<typeof eventFindings>, receipts: unknown, asOf: string): string[] {
+  if (!Array.isArray(receipts)) throw new Error('Invalid completed-event review receipts.');
+  return receipts.flatMap(receipt => {
+    if (!receipt || typeof receipt.id !== 'string' || !signature.test(receipt.fingerprint)
+      || !isValidDateOnly(receipt.reviewedAt) || receipt.reviewedAt > asOf || !Number.isSafeInteger(receipt.issue) || receipt.issue < 1) return [];
+    const event = events.find(item => item.id === receipt.id && item.phase === 'completed' && item.end < receipt.reviewedAt);
+    return event?.findings.some(item => item.code === 'event-completed' && item.fingerprint === receipt.fingerprint) ? [receipt.fingerprint] : [];
+  });
+}
+
 async function observe(asOf: string, prior: PriorState) {
   const canonical = await loadCanonical();
   const baseline = JSON.parse(await readFile(baselinePath, 'utf8')) as Baseline;
@@ -91,6 +102,10 @@ async function observe(asOf: string, prior: PriorState) {
   ]) : [undefined, undefined];
   const source = linkFindings(sourceResults ?? []);
   const events = eventFindings(canonical.curated.events, asOf, sourceResults ?? []);
+  if (baselineMatches) {
+    const receipts: unknown = JSON.parse(await readFile('scripts/monthly-reviewed-completions.json', 'utf8'));
+    for (const fingerprint of reviewedCompletionFingerprints(events, receipts, asOf)) accepted.add(fingerprint);
+  }
   const changes: Finding[] = [];
   if (government) {
     for (const id of government.added) changes.push(finding('government', id, 'record-added', 'review', id, GOVERNMENT_DATASET_URL));

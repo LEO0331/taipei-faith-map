@@ -45,3 +45,12 @@ V1.5 or subsequent work can use this packet for a small, explicitly scoped revie
 只有實際完成且能記錄範圍的社群審閱，才可使用 `community-reviewed`。它不自動延伸到其他段落、語言、後續改版、其他建築或未來活動，也不代表社群批准整個應用程式。審閱後修改可能需要重新確認，或依變更退回 `internal-reviewed`／`pending`。
 
 回報修正時提供內容ID、具體主張、來源及建議，區分史料歧異與已證實的輸入錯誤；必要時縮小到共同支持的文字、標示不確定或暫不提供。政府原始紀錄維持獨立，不在人工內容修訂中默默改寫資料集，也不在編輯決策中公開不必要的私人資訊。後續版本可在獲授權後先進行小範圍、針對確切版本的外部審閱。
+
+## Monthly review: 2026-12-09 (issue #31)
+
+- `lungshan-official-caisson`: replace the flagged legacy URL with the temple's current [architecture and art page](https://www.lungshan.org.tw/zh-Hant/about/architecture). Its description supports layered brackets and the octagonal caisson; omit the exact tier and lion-support counts from the current claim rather than relying on the inaccessible legacy page.
+- `ikt-foundation-introduction`: [the existing about page](https://www.bgshchsty.org/about/) still identifies the foundation and supports the tradition-level explanation. Retain its URL and refresh its source-check date. The monitor's actual redirect target/status has not been independently established; leave redirect observations active rather than accepting or suppressing them.
+- `qingshan-night-patrol-procession-2026`: the [organizer announcement](https://www.religiouscarnival.com/edcontent.php?id=1155&lang=tw&tb=8) records 28–30 November 2026 at 貴陽街2段218號. Record review of the elapsed scheduled occurrence in `scripts/monthly-reviewed-completions.json`; do not infer attendance, actual route, institutional approval or any 2027 dates. Calendar logic already excludes it from upcoming events. Only the exact completed-event fingerprint is accepted; changes in dates or new events still trigger review.
+- Preserve the government dataset and reviewed dataset commit. Refresh the curated and source-inventory digests for the content changes; do not mark other findings reviewed.
+
+These are internal published-source checks, not external consultation or endorsement. The dated historical audit exports remain historical snapshots. The next monthly run must reconcile the remaining source observations before the tracker is closed.

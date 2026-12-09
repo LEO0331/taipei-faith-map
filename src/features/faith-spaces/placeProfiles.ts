@@ -23,9 +23,9 @@ const lungshanHistory: SourceReference = {
 };
 const lungshanCraft: SourceReference = {
   id: 'lungshan-official-caisson',
-  title: { zh: '艋舺龍山寺：三川藻井', en: 'Lungshan Temple: Sanchuan Hall caisson ceiling' },
-  url: 'https://lungshan.org.tw/tw/03_2_2_art.php',
-  publisher: '財團法人台北市艋舺龍山寺', verifiedAt: reviewed,
+  title: { zh: '艋舺龍山寺：建築與藝術（三川殿藻井）', en: 'Lungshan Temple: Architecture and art (Sanchuan Hall caisson ceiling)' },
+  url: 'https://www.lungshan.org.tw/zh-Hant/about/architecture',
+  publisher: '財團法人台北市艋舺龍山寺', verifiedAt: '2026-12-09',
 };
 const mosqueGuide: SourceReference = {
   id: 'taipei-mosque-official-guide',
@@ -132,13 +132,13 @@ export const placeProfiles: PlaceProfile[] = [
       {
         id: 'caisson', title: { zh: '三川殿的八角藻井', en: 'The octagonal caisson ceiling' },
         description: {
-          zh: '寺方的藝術介紹記載，三川殿中央的八角形藻井，以八層斗栱交錯組成，下方另有八個木雕獅座。',
-          en: 'The temple’s art guide describes the Sanchuan Hall’s octagonal caisson ceiling: eight interlocking tiers of brackets above eight carved wooden lion supports.',
+          zh: '寺方的建築與藝術介紹指出，三川殿的八卦藻井由層疊斗栱構成，呈現傳統木構工藝。',
+          en: 'The temple’s architecture and art guide describes the Sanchuan Hall’s octagonal caisson ceiling as formed from layered brackets, illustrating traditional timber craftsmanship.',
         },
         sources: [lungshanCraft],
       },
     ],
-    lastReviewed: reviewed, editorialReviewStatus: 'internal-reviewed',
+    lastReviewed: '2026-12-09', editorialReviewStatus: 'internal-reviewed',
   },
   {
     id: 'taipei-grand-mosque',

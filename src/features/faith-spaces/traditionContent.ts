@@ -6,7 +6,7 @@ const iktIntroduction: SourceReference = {
   id: 'ikt-foundation-introduction',
   title: { zh: '寶光紹興崇華聖道基金會：一貫道簡介', en: 'Baoguang Shaoxing Chonghua Foundation: introduction to I-Kuan Tao' },
   url: 'https://www.bgshchsty.org/about/',
-  publisher: '財團法人一貫道寶光紹興崇華聖道基金會', verifiedAt: reviewed,
+  publisher: '財團法人一貫道寶光紹興崇華聖道基金會', verifiedAt: '2026-12-09',
 };
 const taiwanReligion: SourceReference = {
   id: 'taiwan-religion-moit',
@@ -47,7 +47,7 @@ export const traditionContent: TraditionContent[] = [
         sources: [taiwanReligion],
       },
     ],
-    lastReviewed: reviewed, editorialReviewStatus: 'internal-reviewed',
+    lastReviewed: '2026-12-09', editorialReviewStatus: 'internal-reviewed',
   },
   {
     religion: '巴哈伊教', title: { zh: '巴哈伊信仰 · 人類一家', en: 'Bahá’í Faith · One human family' },
