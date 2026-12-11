@@ -4,6 +4,7 @@ import type { SourceReachability } from '../src/features/content-quality/sourceR
 import type { ConfirmedCulturalEvent } from '../src/features/religious-calendar/calendarTypes';
 import { sourceAgeDays } from '../src/features/content-quality/contentAudit';
 import { getSafeSourceUrl } from '../src/features/faith-spaces/culturalSources';
+import { hasValidEventDates } from '../src/features/religious-calendar/calendarUtils';
 import { isValidDateOnly } from '../src/utils/curatedContent';
 
 export type Group = 'government' | 'editorial' | 'source' | 'calendar';
@@ -77,9 +78,10 @@ export function linkFindings(results: SourceReachability[]) {
 }
 
 export function eventFindings(events: ConfirmedCulturalEvent[], asOf: string, links: SourceReachability[]) {
+  if (!isValidDateOnly(asOf)) return [];
   return events.flatMap(event => {
     if (event.status !== 'confirmed' || event.editorialReviewStatus === 'pending'
-      || !isValidDateOnly(event.startDate) || !isValidDateOnly(event.endDate)) return [];
+      || !hasValidEventDates(event)) return [];
     const scope = `events/${event.id}`;
     const link = publicSourceUrl(event.sources?.[0]?.url ?? '');
     const until = sourceAgeDays(asOf, event.startDate)!;
@@ -111,7 +113,10 @@ export function classifyFindings(current: Finding[], baseline: ReadonlySet<strin
   const carried: PriorFinding[] = [];
   for (const item of prior) {
     if (tracked.some(active => active.id === item.id)) continue;
-    if (uncertain(item)) { carried.push(item); tracked.push(item); }
+    // Inconclusive evidence is not a resolution, even if the caller omitted a scope.
+    const inconclusive = findings.some(active => active.status === 'inconclusive'
+      && active.group === item.group && active.scope === item.scope);
+    if (inconclusive || uncertain(item)) { carried.push(item); tracked.push(item); }
     else resolved.push(item);
   }
   return { findings, tracked, resolved, carried };

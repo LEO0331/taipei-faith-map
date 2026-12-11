@@ -1,6 +1,6 @@
 import { getFeatureFlags } from '../../utils/featureFlags';
 import { getGuestSession, getOptionalSupabaseClient } from '../../services/supabaseClient';
-import { isQuietNoteId, isValidNoteText } from './noteLimits';
+import { isQuietNoteId, isValidNoteText, normalizeNoteText } from './noteLimits';
 import { QuietCornerError } from './quietCornerTypes';
 import type { QuietNote, QuietReportReason } from './quietCornerTypes';
 
@@ -88,7 +88,7 @@ async function invokeQuietFunction(name: 'submit-quiet-note' | 'report-quiet-not
 
 export async function submitQuietNote(content: string, captchaToken?: string, signal?: AbortSignal): Promise<void> {
   if (!isValidNoteText(content)) throw new QuietCornerError('invalid');
-  await invokeQuietFunction('submit-quiet-note', { content: content.trim() }, captchaToken, signal);
+  await invokeQuietFunction('submit-quiet-note', { content: normalizeNoteText(content) }, captchaToken, signal);
 }
 
 export async function reportQuietNote(noteId: string, reason: QuietReportReason, captchaToken?: string, signal?: AbortSignal): Promise<void> {

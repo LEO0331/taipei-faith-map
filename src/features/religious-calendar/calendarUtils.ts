@@ -37,19 +37,25 @@ export function formatCalendarMonth(month: string, language: Language): string {
   return new Intl.DateTimeFormat(language === 'zh' ? 'zh-TW' : 'en-US', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long' }).format(new Date(`${month}-01T04:00:00Z`));
 }
 
+export function hasValidEventDates(event: Pick<ConfirmedCulturalEvent, 'startDate' | 'endDate'>): boolean {
+  return isValidDateOnly(event.startDate) && isValidDateOnly(event.endDate) && event.startDate <= event.endDate;
+}
+
 export function eventOccursOn(event: ConfirmedCulturalEvent, date: string): boolean {
-  return isValidDateOnly(date) && isValidDateOnly(event.startDate) && isValidDateOnly(event.endDate) && event.startDate <= date && event.endDate >= date;
+  return isValidDateOnly(date) && hasValidEventDates(event) && event.startDate <= date && event.endDate >= date;
 }
 
 export function eventsInMonth<T extends ConfirmedCulturalEvent>(events: T[], month: string): T[] {
   const first = `${month}-01`;
+  if (!isValidDateOnly(first)) return [];
   const last = `${month}-${daysInMonth(month)}`;
-  return events.filter(event => isValidDateOnly(event.startDate) && isValidDateOnly(event.endDate) && event.startDate <= last && event.endDate >= first)
+  return events.filter(event => hasValidEventDates(event) && event.startDate <= last && event.endDate >= first)
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id.localeCompare(b.id));
 }
 
 export function upcomingEvents<T extends ConfirmedCulturalEvent>(events: T[], today = getTaipeiToday()): T[] {
-  return events.filter(event => event.status === 'confirmed' && event.editorialReviewStatus !== 'pending' && isValidDateOnly(event.startDate) && isValidDateOnly(event.endDate) && event.endDate >= today && event.endDate >= event.startDate)
+  if (!isValidDateOnly(today)) return [];
+  return events.filter(event => event.status === 'confirmed' && event.editorialReviewStatus !== 'pending' && hasValidEventDates(event) && event.endDate >= today)
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.id.localeCompare(b.id));
 }
 

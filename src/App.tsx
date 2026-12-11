@@ -21,6 +21,7 @@ import { FaithSpaceBoundary, FaithSpaceStatus } from './features/faith-spaces/Fa
 import { getPublicAssetPath } from './utils/assets';
 import { calculateDistanceMeters } from './utils/geo';
 import { buildSummary, filterOrganizations } from './utils/data';
+import { parseOrganizations } from './utils/organizationContract';
 import { getStoredLanguage, translations } from './utils/i18n';
 import { getFeatureFlags } from './utils/featureFlags';
 import { QuietGardenBoundary, QuietGardenStatus } from './features/quiet-presence/QuietGardenLoader';
@@ -499,10 +500,11 @@ export function App() {
   );
 }
 
-function loadAppData(baseUrl: string): Promise<ReligiousOrganization[]> {
-  return fetchJson<ReligiousOrganization[]>(
-    getPublicAssetPath(withCacheBust('data/religious-organizations.json'), baseUrl),
-  );
+async function loadAppData(baseUrl: string): Promise<ReligiousOrganization[]> {
+  const response = await fetch(getPublicAssetPath(withCacheBust('data/religious-organizations.json'), baseUrl), { cache: 'no-store' });
+  if (!response.ok) throw new Error('Failed to load the organization snapshot.');
+  const payload: unknown = await response.json();
+  return parseOrganizations(payload);
 }
 
 function withCacheBust(path: string): string {
@@ -519,11 +521,3 @@ function defaultFilters(language: Language): Filters {
   };
 }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`Failed to load ${url}: ${response.status}`);
-  }
-
-  return response.json() as Promise<T>;
-}

@@ -11,6 +11,16 @@ describe('read-only PR quality workflow', () => {
     expect(workflow).toContain('https://faith-ci.supabase.co');
     for (const command of ['npm run lint','npm run typecheck:edge','npm test','npm run test:browser','npm run test:browser:audio','npm run test:browser:passive']) expect(workflow).toContain(command);
   });
+  it('runs the standalone SQL authorization fixture as a separate required-by-policy job', () => {
+    expect(workflow).toContain('sql-authorization:');
+    expect(workflow).toContain('run: bash scripts/testSqlAuthorization.sh');
+    const script = readFileSync(new URL('./testSqlAuthorization.sh', import.meta.url), 'utf8');
+    expect(script).toContain('--network none');
+    expect(script).toContain('ON_ERROR_STOP=1');
+    expect(script).toContain('supabase/tests/phase_B.sql');
+    expect(script).toContain('supabase/tests/phase_C.sql');
+    expect(script).not.toMatch(/--publish|--network host|DATABASE_URL|supabase db push/);
+  });
   it('pins all external actions to full commit SHAs', () => {
     for (const filename of ['quality.yml','deploy.yml','monthly-content-review.yml','supabase-health-check.yml']) {
       const content = readFileSync(new URL('../.github/workflows/'+filename, import.meta.url),'utf8');

@@ -12,7 +12,7 @@
 ## Validation and release
 
 - Node 22; install with npm ci and npm run lint:setup. Run npm run check:fast, npm run content:audit and GITHUB_PAGES=true npm run build, then node scripts/checkPagesBuild.mjs.
-- Run Engineering Quality source and browser jobs before merge. Browser fixtures must not call hosted Auth/CAPTCHA/RPC; the passive CI mode intercepts only the synthetic approved-note RPC. Never claim mocked results prove real authorization or two-peer behavior.
+- Run Engineering Quality source, browser and sql-authorization jobs before merge. Browser fixtures must not call hosted Auth/CAPTCHA/RPC; the passive CI mode intercepts only the synthetic approved-note RPC. Never claim mocked results prove real authorization or two-peer behavior.
 - Preserve all existing security, accessibility and feature-flag assertions. Do not hide lint errors, skip tests or weaken timeouts just to pass CI. Review hook dependency warnings and unused-export candidates before altering behavior.
 - SQL tests require isolated local or explicitly authorized empty controlled targets. Never apply test bootstrap, fixture writes, migrations or retention changes to production by default. Hosted health is only a narrow read-only check.
 - Do not merge, publish or run production-changing operations without owner approval. After merge verify Pages deployment and, when relevant, the monthly review or health status. Report actual checks and remaining evidence gaps.
