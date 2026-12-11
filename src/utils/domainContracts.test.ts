@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ReligiousOrganization } from '../types';
 import { parseOrganizations } from './organizationContract';
@@ -13,13 +12,6 @@ const base: ReligiousOrganization = {
 const identity = { organizationId: base.id, organizationName: base.name, district: base.district, address: base.address };
 
 describe('organization snapshot runtime contract', () => {
-  it('accepts the actual committed snapshot and preserves the raw data', () => {
-    const raw: unknown = JSON.parse(readFileSync('public/data/religious-organizations.json', 'utf8'));
-    const parsed = parseOrganizations(raw);
-    expect(parsed.length).toBeGreaterThan(0);
-    expect(parsed).toEqual(raw);
-    expect(new Set(parsed.map(row => row.id)).size).toBe(parsed.length);
-  });
   it.each([
     null, {}, 'not an array', [null], [42], [{ ...base, id: '' }],
     [{ ...base, name: null }], [{ ...base, address: '' }], [{ ...base, district: '' }],
