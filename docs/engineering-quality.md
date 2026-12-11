@@ -28,7 +28,11 @@ FAITH_BROWSER_MOCK_PASSIVE=true npm run test:browser:passive
 
 The browser job exercises the existing real Chromium navigation, responsive layouts, axe checks, offline shell and soundscape scripts. Mock passive mode serves local files at a synthetic origin and intercepts only approved-note reads; all other destinations are blocked. The result explicitly says mock-passed. Operator-only live passive verification remains separate; it may not run under CI without mock mode. No CAPTCHA solve, guest creation, posting, moderation, real Realtime or hosted role proof is implied.
 
+On Ubuntu runners that restrict unprivileged user namespaces, CI loads a scoped AppArmor profile for Playwright's installed headless Chromium. Chromium's own sandbox remains enabled in all three scripts; the host-wide user namespace restriction is not disabled.
+
 ## Static checks
+
+The architecture guardrail suite uses Node's built-in test runner (`npm run lint:test`); its `.node-test.mjs` filename deliberately avoids Vitest's default test discovery. Both suites are required.
 
 ESLint, typescript-eslint and React Hooks lint use a separate locked development-only package under tools/lint. Its transitive closure is copied from the existing publicsafetydashboard lock at b7de71f9247620df3d11c2dc1e6d2d4fb2159e42; no new runtime dependencies are installed by the site build. Existing latest specs are replaced with their current locked versions (no version upgrades). Upgrade the isolated lock with npm install --prefix tools/lint when intentionally updating tooling; verify npm ci. ESLint 9 is a transitional baseline. Hook rules-of-hooks is an error; exhaustive-deps has a baseline budget of 17 warnings (observed in the first CI run) to prevent a net increase while existing effects receive behavioral review. The existing map popup HTML-string renderer was replaced with DOM construction and its hostile-source regression test extended; no HTML-sink exception was added. Source checks prohibit direct runtime SDK imports outside the adapter, direct adapter imports outside optional features, raw HTML sinks and explicit session-persistence options. These syntactic rules are regression guardrails, not a security sandbox or proof that indirect/aliased access is impossible.
 

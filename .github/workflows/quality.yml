@@ -63,6 +63,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx --no-install playwright install --with-deps chromium
+      - name: Allow Chromium sandbox user namespaces
+        run: |
+          # Ubuntu 24.04+ restricts unprivileged user namespaces via AppArmor.
+          # Scope the exception to Playwright's headless Chromium, not the host.
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile faith-ci-chromium /home/runner/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          fi
       - name: Build solo Pages fixture
         env:
           GITHUB_PAGES: 'true'
