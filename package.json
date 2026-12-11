@@ -15,7 +15,7 @@
     "test:browser:audio": "node scripts/browserSoundscapeVerification.mjs",
     "test:browser:passive": "node scripts/browserPassiveVerification.mjs",
     "lint:setup": "npm ci --prefix tools/lint --ignore-scripts --no-audit --no-fund",
-    "lint": "node tools/lint/node_modules/eslint/bin/eslint.js --config tools/lint/eslint.config.mjs src scripts supabase/functions supabase/tests public/sw.js vite.config.ts",
+    "lint": "node tools/lint/node_modules/eslint/bin/eslint.js --config tools/lint/eslint.config.mjs --max-warnings 17 src scripts supabase/functions supabase/tests public/sw.js vite.config.ts",
     "lint:test": "node --test tools/lint/guardrails.test.mjs",
     "typecheck": "tsc -b",
     "typecheck:edge": "tsc -p tsconfig.edge.json",

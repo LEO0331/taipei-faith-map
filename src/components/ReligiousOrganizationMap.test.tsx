@@ -5,12 +5,12 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { ReligiousOrganizationMap } from './ReligiousOrganizationMap';
 import type { ReligiousOrganization } from '../types';
 
-type FakeMarker = { html: string; bindPopup: (html: string) => FakeMarker; getPopup: () => { options: { autoPan: boolean }; getElement: () => Element | null }; openPopup: () => void };
+type FakeMarker = { html: HTMLElement; bindPopup: (html: HTMLElement) => FakeMarker; getPopup: () => { options: { autoPan: boolean }; getElement: () => Element | null }; openPopup: () => void };
 type FakeCluster = { markers: FakeMarker[]; addLayer: (marker: FakeMarker) => void };
 const state = vi.hoisted(() => ({ container: undefined as unknown as HTMLDivElement, removed: 0, opened: 0, restoredWithAutoPan: false, locationMarkers: 0, locationLabel: '', views: [] as number[][] }));
 const map = vi.hoisted(() => ({
   getContainer: () => state.container,
-  addLayer: (cluster: FakeCluster) => { state.container.innerHTML = cluster.markers.map(marker => marker.html).join(''); },
+  addLayer: (cluster: FakeCluster) => { state.container.replaceChildren(...cluster.markers.map(marker => marker.html)); },
   removeLayer: () => { state.removed++; },
   setView: (coordinates: number[], zoom: number) => { state.views.push([...coordinates, zoom]); },
 }));
@@ -25,7 +25,7 @@ vi.mock('leaflet', () => ({ default: {
   marker: () => {
     const popup = { options: { autoPan: true }, getElement: () => state.container.querySelector('article') };
     const marker: FakeMarker = {
-      html: '', bindPopup(html) { marker.html = html; return marker; }, getPopup: () => popup,
+      html: document.createElement('div'), bindPopup(html) { marker.html = html; return marker; }, getPopup: () => popup,
       openPopup: () => { state.opened++; state.restoredWithAutoPan = popup.options.autoPan; },
     };
     return marker;
@@ -39,7 +39,7 @@ vi.mock('leaflet', () => ({ default: {
 
 const organization: ReligiousOrganization = {
   id: 'id" data-injected="yes', name: '<img src=x onerror=alert(1)>', religion: '道教', district: '大安區',
-  address: '<script>untrusted</script>', festivalDates: [], originalX: 0, originalY: 0,
+  address: '<script>untrusted</script>', festivalDates: ['<img src=x onerror=alert(2)>'], originalX: 0, originalY: 0,
   latitude: 25.04, longitude: 121.53, source: 'Open data',
 };
 
@@ -55,6 +55,8 @@ describe('Leaflet exploration bridge', () => {
     render(<ReligiousOrganizationMap items={[organization]} language="en" onExplore={onExplore} />);
     expect(state.container.querySelector('img, script')).toBeNull();
     expect(state.container.querySelector('h3')?.textContent).toBe(organization.name);
+    expect(state.container.querySelector('.popup-chip')?.textContent).toBe(organization.festivalDates[0]);
+    expect(state.container.textContent).toContain(organization.address);
     const button = state.container.querySelector<HTMLButtonElement>('button[data-faith-organization]')!;
     expect(button.dataset.faithOrganization).toBe(organization.id);
     expect(button.hasAttribute('data-injected')).toBe(false);
