@@ -36,7 +36,7 @@ try{
    await page.getByRole('button',{name:words[language].open,exact:true}).click();await expect(page.getByText(words[language].empty,{exact:true})).toBeVisible();
    assert.equal(auth,0);assert.equal(captcha,0);assert.equal(rpc,1);
    assert.equal(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth),true);
-   if(width===1280||width===320){await page.addScriptTag({path:path.resolve('node_modules/axe-core/axe.min.js')});const v=await page.evaluate(async()=>{const r=await window.axe.run(document.querySelector('.garden-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return r.violations.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target)}));});assert.equal(v.length,0,JSON.stringify(v));}
+   if(width===1280||width===320){await page.addScriptTag({path:path.resolve('node_modules/axe-core/axe.min.js')});const v=await page.evaluate(async()=>{const r=await window.axe.run(document.querySelector('.garden-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return r.violations.map(x=>({id:x.id,targets:x.nodes.map(n=>n.target),details:x.nodes.map(n=>n.failureSummary)}));});assert.equal(v.length,0,JSON.stringify(v));}
    await page.screenshot({path:`.supabase-test/browser-results/garden-${width}-${language}.png`});
    if(width===320){await context.route('https://*.supabase.co/**',r=>r.abort('internetdisconnected'));await page.getByRole('button',{name:words[language].refresh,exact:true}).click();await expect(page.getByText(words[language].failure,{exact:true})).toBeVisible();}
    await page.getByRole('button',{name:words[language].close,exact:true}).click();await expect(page.getByRole('button',{name:words[language].open,exact:true})).toBeFocused();
