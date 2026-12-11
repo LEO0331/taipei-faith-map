@@ -51,6 +51,7 @@ try {
   for (const width of [1280, 768, 390, 375, 320]) for (const language of ['zh', 'en']) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: width === 375 ? 'reduce' : 'no-preference' });
     try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
       await context.addInitScript(value => localStorage.setItem('taipei-faith-map-language', value), language);
       const page = await context.newPage();
       const optionalRequests = [];
@@ -158,6 +159,7 @@ try {
   }
   const context = await browser.newContext();
   try {
+    await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
     const page = await context.newPage();
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => caches.open('unrelated-browser-test-cache'));
