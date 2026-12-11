@@ -21,6 +21,15 @@ describe('read-only PR quality workflow', () => {
     expect(script).toContain('supabase/tests/phase_C.sql');
     expect(script).not.toMatch(/--publish|--network host|DATABASE_URL|supabase db push/);
   });
+  it('checks bundle budgets before deploy and keeps live smoke outside PR CI', () => {
+    const deploy = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+    expect(workflow).toContain('node scripts/checkBundleBudget.mjs');
+    expect(workflow).not.toContain('smokePages.mjs');
+    expect(deploy).toContain('needs: [build, deploy]');
+    expect(deploy).toContain('node scripts/checkBundleBudget.mjs');
+    expect(deploy).toContain('node scripts/smokePages.mjs');
+    expect(deploy).toContain("VITE_QUIET_CORNER_ENABLED: 'false'");
+  });
   it('pins all external actions to full commit SHAs', () => {
     for (const filename of ['quality.yml','deploy.yml','monthly-content-review.yml','supabase-health-check.yml']) {
       const content = readFileSync(new URL('../.github/workflows/'+filename, import.meta.url),'utf8');

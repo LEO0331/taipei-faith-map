@@ -7,14 +7,8 @@ import { getGoogleMapsUrl } from '../utils/geo';
 import { religionLabels, translations } from '../utils/i18n';
 import { CulturalRouteMapLayer, hasUsableMapCoordinates } from '../features/cultural-routes/CulturalRouteMapLayer';
 
-export type MapFocusRequest = {
-  organization: ReligiousOrganization;
-  token: number;
-  relatedOrganizations?: ReligiousOrganization[];
-  temporary?: boolean;
-  historical?: boolean;
-  preserveViewport?: boolean;
-};
+import type { MapFocusRequest } from './mapFocusTypes';
+export type { MapFocusRequest } from './mapFocusTypes';
 
 type Props = {
   items: ReligiousOrganization[];

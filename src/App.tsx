@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type {
   Filters,
   Language,
@@ -13,7 +13,7 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { NearbyPanel } from './components/NearbyPanel';
 import { ReligiousOrganizationList } from './components/ReligiousOrganizationList';
 import { ReligiousOrganizationMap } from './components/ReligiousOrganizationMap';
-import type { MapFocusRequest } from './components/ReligiousOrganizationMap';
+import type { MapFocusRequest } from './components/mapFocusTypes';
 import { ExplorationBoundary } from './components/ExplorationBoundary';
 import type { ResolvedCulturalRoute } from './features/cultural-routes/routeTypes';
 import type { RelatedCulturalTarget, RelatedSelectionRequest } from './components/relatedContentTypes';
@@ -26,6 +26,8 @@ import { getStoredLanguage, translations } from './utils/i18n';
 import { getFeatureFlags } from './utils/featureFlags';
 import { QuietGardenBoundary, QuietGardenStatus } from './features/quiet-presence/QuietGardenLoader';
 import { SoundscapePlayer, SoundscapeProvider } from './features/soundscape/SoundscapePlayer';
+import { navigationReducer, initialNavigation } from './utils/navigationState';
+import type { ExplorationMode } from './utils/navigationState';
 
 const radiusOptions = [500, 1000, 2000, 5000];
 const FaithSpaceModal = lazy(() => import('./features/faith-spaces/FaithSpaceModal'));
@@ -33,7 +35,6 @@ const ReligiousCalendar = lazy(() => import('./features/religious-calendar/Relig
 const CulturalRoutes = lazy(() => import('./features/cultural-routes/CulturalRoutesPanel'));
 const HeritageExplorer = lazy(() => import('./features/heritage/HeritageExplorer'));
 const QuietGardenDialog = lazy(() => import('./features/quiet-presence/QuietGardenDialog'));
-type ExplorationMode = 'map' | 'calendar' | 'routes' | 'heritage';
 type HeritageReturnContext = { control: HTMLElement | null; kind: 'map' | 'route'; controlKey: string; previousRoute?: ResolvedCulturalRoute; previousStopId?: string };
 type RelatedReturnContext = { organization: ReligiousOrganization; mode: ExplorationMode; route?: ResolvedCulturalRoute; stopId?: string; focus?: MapFocusRequest; heritage?: HeritageReturnContext; restoreFocus?: () => void; invokerAction: 'explore' | 'profile' };
 
@@ -63,11 +64,10 @@ export function App() {
   const [hasRelatedReturn, setHasRelatedReturn] = useState(false);
   const relatedOrigin = useRef<RelatedReturnContext | undefined>(undefined);
   const relatedSequence = useRef(0);
-  const [mode, setMode] = useState<ExplorationMode>('map');
-  const [visited, setVisited] = useState({ calendar: false, routes: false, heritage: false });
-  const [selectedRoute, setSelectedRoute] = useState<ResolvedCulturalRoute>();
-  const [selectedRouteStopId, setSelectedRouteStopId] = useState<string>();
-  const [focusRequest, setFocusRequest] = useState<MapFocusRequest>();
+  const [{ mode, visited, selectedRoute, selectedRouteStopId, focusRequest }, navigateState] = useReducer(navigationReducer, initialNavigation);
+  const setMode = useCallback((mode: ExplorationMode) => navigateState({ type: 'navigate', mode }), []);
+  const setSelectedRouteStopId = useCallback((stopId: string | undefined) => navigateState({ type: 'stop', stopId }), []);
+  const setFocusRequest = useCallback((focus: MapFocusRequest | undefined) => navigateState({ type: 'focus', focus }), []);
   const heritageReturn = useRef<HeritageReturnContext | undefined>(undefined);
   const [hasHeritageReturn, setHasHeritageReturn] = useState(false);
   const [heritageRouteError, setHeritageRouteError] = useState(false);
@@ -81,8 +81,7 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
   const heritageGuideRef = useRef<HTMLDivElement>(null);
   const selectRoute = useCallback((route: ResolvedCulturalRoute | undefined) => {
-    setSelectedRoute(route);
-    setSelectedRouteStopId(route?.organizations[0]?.id);
+    navigateState({ type: 'route', route, stopId: route?.organizations[0]?.id });
   }, []);
   const historyRouteIds = useMemo(() => new Set(routeStoryTargets.keys()), [routeStoryTargets]);
   useEffect(() => {
@@ -112,15 +111,14 @@ export function App() {
     const control = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setRouteStoryOrigin({ route, stopId: selectedRouteStopId, control });
     setRelatedSelection({ target, token: ++relatedSequence.current });
-    setVisited(current => ({ ...current, heritage: true }));
+
     setMode('heritage');
   };
   const returnToRouteStory = useCallback(() => {
     if (!routeStoryOrigin) return;
     setRelatedSelection(undefined);
     setRouteStoryOrigin(undefined);
-    setSelectedRoute(routeStoryOrigin.route);
-    setSelectedRouteStopId(routeStoryOrigin.stopId);
+    navigateState({ type: 'route', route: routeStoryOrigin.route, stopId: routeStoryOrigin.stopId });
     heritageReturn.current = undefined;
     setHasHeritageReturn(false);
     setFocusRequest(undefined);
@@ -133,15 +131,14 @@ export function App() {
         .find(button => button.dataset.routeHistory === routeStoryOrigin.route.route.id);
       (replacement ?? guide?.querySelector<HTMLElement>('.route-title'))?.focus();
     });
-  }, [routeStoryOrigin]);
+  }, [routeStoryOrigin, setFocusRequest, setMode]);
   const returnToHeritage = useCallback(() => {
     const context = heritageReturn.current;
     heritageReturn.current = undefined;
     setHasHeritageReturn(false);
     setFocusRequest(undefined);
     if (context?.kind === 'route') {
-      setSelectedRoute(context.previousRoute);
-      setSelectedRouteStopId(context.previousStopId);
+      navigateState({ type: 'route', route: context.previousRoute, stopId: context.previousStopId });
     }
     setMode('heritage');
     requestAnimationFrame(() => {
@@ -151,7 +148,7 @@ export function App() {
       [...(heritageGuideRef.current?.querySelectorAll<HTMLElement>(`[${attribute}]`) ?? [])]
         .find(element => element.getAttribute(attribute) === context.controlKey)?.focus();
     });
-  }, []);
+  }, [setFocusRequest, setMode]);
   const navigate = useCallback((nextMode: ExplorationMode) => {
     if (nextMode === 'heritage' && heritageReturn.current) { returnToHeritage(); return; }
     if (nextMode === 'routes' && routeStoryOrigin) { returnToRouteStory(); return; }
@@ -166,13 +163,12 @@ export function App() {
     setHasHeritageReturn(false);
     setMode(nextMode);
     if (nextMode !== 'map') setFocusRequest(undefined);
-    if (nextMode !== 'map') setVisited(current => ({ ...current, [nextMode]: true }));
-  }, [returnToHeritage, returnToRouteStory, routeStoryOrigin]);
+  }, [returnToHeritage, returnToRouteStory, routeStoryOrigin, setFocusRequest, setMode]);
   const viewOnMap = useCallback((organization: ReligiousOrganization) => {
     setMode('map');
     setFocusRequest({ organization, token: ++focusSequence.current, ...(relatedOrigin.current ? { temporary: true, historical: false } : {}) });
     requestAnimationFrame(() => workspaceRef.current?.scrollIntoView?.({ block: 'start' }));
-  }, []);
+  }, [setFocusRequest, setMode]);
   const viewHeritagePlaces = useCallback((places: ReligiousOrganization[]) => {
     if (!places.length) return;
     ++heritageRouteRequest.current;
@@ -181,7 +177,7 @@ export function App() {
     setFocusRequest({ organization: places[0], relatedOrganizations: places.slice(1), token: ++focusSequence.current, temporary: true });
     setMode('map');
     requestAnimationFrame(() => mapPanelRef.current?.scrollIntoView?.({ block: 'start' }));
-  }, []);
+  }, [setFocusRequest, setMode]);
   const openHeritageRoute = useCallback(async (routeId: string) => {
     if (routeStoryOrigin?.route.route.id === routeId) { returnToRouteStory(); return; }
     const request = ++heritageRouteRequest.current;
@@ -195,10 +191,10 @@ export function App() {
       heritageReturn.current = { control, kind: 'route', controlKey: routeId, previousRoute: selectedRoute, previousStopId: selectedRouteStopId };
       setHasHeritageReturn(true);
       selectRoute(route);
-      setVisited(current => ({ ...current, routes: true }));
+
       setMode('routes');
     } catch { if (request === heritageRouteRequest.current) setHeritageRouteError(true); }
-  }, [organizations, selectedRoute, selectedRouteStopId, selectRoute, routeStoryOrigin, returnToRouteStory]);
+  }, [organizations, selectedRoute, selectedRouteStopId, selectRoute, routeStoryOrigin, returnToRouteStory, setMode]);
   const returnFocus = useRef<(() => void) | undefined>(undefined);
   const returnAction = useRef<'explore' | 'profile'>('explore');
   const openFaithSpace = useCallback((organization: ReligiousOrganization, restoreFocus?: () => void, panel: 'scene' | 'place' = 'scene') => {
@@ -219,7 +215,7 @@ export function App() {
     const origin = relatedOrigin.current;
     if (!origin) return;
     relatedOrigin.current = undefined; setHasRelatedReturn(false); setRelatedSelection(undefined);
-    setMode(origin.mode); setSelectedRoute(origin.route); setSelectedRouteStopId(origin.stopId);
+    navigateState({ type: 'navigate', mode: origin.mode }); navigateState({ type: 'route', route: origin.route, stopId: origin.stopId });
     heritageReturn.current = origin.heritage; setHasHeritageReturn(!!origin.heritage);
     setFocusRequest(origin.focus ? origin.focus.temporary ? { ...origin.focus, token: ++focusSequence.current } : { ...origin.focus, preserveViewport: true } : undefined);
     openFaithSpace(origin.organization, () => {
@@ -232,16 +228,16 @@ export function App() {
       }
     }, 'place');
     returnAction.current = origin.invokerAction;
-  }, [openFaithSpace]);
+  }, [openFaithSpace, setFocusRequest]);
   const exitRoute = useCallback(() => {
     if (relatedOrigin.current) { returnToPlace(); return; }
     if (heritageReturn.current?.kind === 'route') { returnToHeritage(); return; }
-    setSelectedRoute(undefined); setSelectedRouteStopId(undefined); setMode('map');
+    navigateState({ type: 'route', route: undefined, stopId: undefined }); setMode('map');
     requestAnimationFrame(() => {
       mapPanelRef.current?.scrollIntoView?.({ block: 'start' });
       mapPanelRef.current?.focus({ preventScroll: true });
     });
-  }, [returnToHeritage, returnToPlace]);
+  }, [returnToHeritage, returnToPlace, setMode]);
   const openRelatedContent = useCallback(async (target: RelatedCulturalTarget) => {
     const organization = selectedOrganization;
     if (!organization || relatedOrigin.current) return;
@@ -261,12 +257,12 @@ export function App() {
     setHasRelatedReturn(true); setRelatedSelection({ target, token: sequence }); setSelectedOrganization(undefined);
     heritageReturn.current = undefined; setHasHeritageReturn(false); setFocusRequest(undefined);
     const nextMode = target.kind === 'event' ? 'calendar' : target.kind === 'route' ? 'routes' : 'heritage';
-    setVisited(current => ({ ...current, [nextMode]: true })); setMode(nextMode);
+    setMode(nextMode);
     if (route) {
-      setSelectedRoute(route); setSelectedRouteStopId(target.organizationId);
+      navigateState({ type: 'route', route, stopId: target.organizationId });
       requestAnimationFrame(() => routeGuideRef.current?.querySelector<HTMLElement>('.route-title')?.focus());
     }
-  }, [selectedOrganization, organizations, mode, selectedRoute, selectedRouteStopId, focusRequest]);
+  }, [selectedOrganization, organizations, mode, selectedRoute, selectedRouteStopId, focusRequest, setFocusRequest, setMode]);
 
   const t = translations[language];
   const discovery = explorationLabels[language];
@@ -278,15 +274,19 @@ export function App() {
   }, [language]);
 
   useEffect(() => {
-    loadAppData(import.meta.env.BASE_URL)
+    const controller = new AbortController();
+    loadAppData(import.meta.env.BASE_URL, controller.signal)
       .then((items) => {
+        if (controller.signal.aborted) return;
         setDataLoadError(false);
         setOrganizations(items);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setDataLoadError(true);
         setOrganizations([]);
       });
+    return () => controller.abort();
   }, []);
 
   const filteredOrganizations = useMemo(
@@ -500,8 +500,8 @@ export function App() {
   );
 }
 
-async function loadAppData(baseUrl: string): Promise<ReligiousOrganization[]> {
-  const response = await fetch(getPublicAssetPath(withCacheBust('data/religious-organizations.json'), baseUrl), { cache: 'no-store' });
+async function loadAppData(baseUrl: string, signal: AbortSignal): Promise<ReligiousOrganization[]> {
+  const response = await fetch(getPublicAssetPath(withCacheBust('data/religious-organizations.json'), baseUrl), { cache: 'no-store', signal });
   if (!response.ok) throw new Error('Failed to load the organization snapshot.');
   const payload: unknown = await response.json();
   return parseOrganizations(payload);

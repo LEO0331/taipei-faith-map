@@ -18,7 +18,7 @@ beforeEach(async () => {
     writeFile(path.join(directory, 'assets/lazy.js'), 'export default 1;'),
     writeFile(path.join(directory, 'assets/lazy.css'), '.lazy{}'),
     writeFile(path.join(directory, 'icons/icon.svg'), '<svg/>'),
-    writeFile(path.join(directory, 'sw.js'), '// service worker'),
+    writeFile(path.join(directory, 'sw.js'), 'const cacheName = "release-0123456789abcdef";'),
     writeFile(path.join(directory, 'data/religious-organizations.json'), '[]'),
     writeFile(path.join(directory, 'data/religious-summary.json'), '{}'),
   ]);
@@ -50,6 +50,10 @@ describe('actual Pages build inspection', () => {
   it('detects missing lazy CSS referenced only by Vite preload dependencies', async () => {
     await rm(path.join(directory, 'assets/lazy.css'));
     await expect(verifyPagesBuild({ directory, base })).rejects.toThrow('Missing built static asset: assets/lazy.css');
+  });
+  it('rejects an unstamped service worker', async () => {
+    await writeFile(path.join(directory, 'sw.js'), 'const cacheName = "v1.7-dev";');
+    await expect(verifyPagesBuild({ directory, base })).rejects.toThrow('release cache stamp');
   });
   it('detects missing static data', async () => {
     await rm(path.join(directory, 'data/religious-organizations.json'));

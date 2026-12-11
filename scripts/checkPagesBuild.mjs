@@ -36,6 +36,8 @@ export async function verifyPagesBuild({ directory = 'dist', base = '/taipei-fai
     await verifyFile(new URL(icon.src, manifestUrl));
   }
   for (const filename of ['sw.js', 'data/religious-organizations.json', 'data/religious-summary.json']) await verifyFile(new URL(filename, site));
+  const worker = await readFile(path.join(root, 'sw.js'), 'utf8');
+  if (!/release-[a-f0-9]{16}/.test(worker) || worker.includes('v1.7-dev')) throw new Error('Built service worker lacks its release cache stamp.');
   const assets = await readdir(path.join(root, 'assets'));
   let modules = 0;
   for (const filename of assets.filter(name => name.endsWith('.js'))) {
