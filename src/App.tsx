@@ -13,7 +13,7 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { NearbyPanel } from './components/NearbyPanel';
 import { ReligiousOrganizationList } from './components/ReligiousOrganizationList';
 import { ReligiousOrganizationMap } from './components/ReligiousOrganizationMap';
-import type { MapFocusRequest } from './components/ReligiousOrganizationMap';
+import type { MapFocusRequest } from './components/mapFocusTypes';
 import { ExplorationBoundary } from './components/ExplorationBoundary';
 import type { ResolvedCulturalRoute } from './features/cultural-routes/routeTypes';
 import type { RelatedCulturalTarget, RelatedSelectionRequest } from './components/relatedContentTypes';
@@ -26,6 +26,8 @@ import { getStoredLanguage, translations } from './utils/i18n';
 import { getFeatureFlags } from './utils/featureFlags';
 import { QuietGardenBoundary, QuietGardenStatus } from './features/quiet-presence/QuietGardenLoader';
 import { SoundscapePlayer, SoundscapeProvider } from './features/soundscape/SoundscapePlayer';
+import { navigationReducer, initialNavigation } from './utils/navigationState';
+import type { ExplorationMode } from './utils/navigationState';
 
 const radiusOptions = [500, 1000, 2000, 5000];
 const FaithSpaceModal = lazy(() => import('./features/faith-spaces/FaithSpaceModal'));
@@ -33,8 +35,6 @@ const ReligiousCalendar = lazy(() => import('./features/religious-calendar/Relig
 const CulturalRoutes = lazy(() => import('./features/cultural-routes/CulturalRoutesPanel'));
 const HeritageExplorer = lazy(() => import('./features/heritage/HeritageExplorer'));
 const QuietGardenDialog = lazy(() => import('./features/quiet-presence/QuietGardenDialog'));
-import { navigationReducer, initialNavigation } from './utils/navigationState';
-import type { ExplorationMode } from './utils/navigationState';
 type HeritageReturnContext = { control: HTMLElement | null; kind: 'map' | 'route'; controlKey: string; previousRoute?: ResolvedCulturalRoute; previousStopId?: string };
 type RelatedReturnContext = { organization: ReligiousOrganization; mode: ExplorationMode; route?: ResolvedCulturalRoute; stopId?: string; focus?: MapFocusRequest; heritage?: HeritageReturnContext; restoreFocus?: () => void; invokerAction: 'explore' | 'profile' };
 

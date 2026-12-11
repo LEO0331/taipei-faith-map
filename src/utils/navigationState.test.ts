@@ -12,7 +12,7 @@ describe('navigation state transitions', () => {
     expect(initialNavigation.visited).toEqual({ calendar: false, routes: false, heritage: false });
   });
   it('changes route and stop atomically and rejects stale stop identifiers', () => {
-    const route = { organizations: [testOrganization, { ...testOrganization, id: 'other' }] } as ResolvedCulturalRoute;
+    const route: ResolvedCulturalRoute = { route: { id: 'fixture', title: { zh: '測試', en: 'Test' }, description: { zh: '測試', en: 'Test' }, districtLabels: [], theme: 'heritage', stops: [], lastReviewed: '2026-11-01', editorialReviewStatus: 'internal-reviewed' }, organizations: [testOrganization, { ...testOrganization, id: 'other' }] };
     let state = navigationReducer(initialNavigation, { type: 'route', route, stopId: testOrganization.id });
     state = navigationReducer(state, { type: 'stop', stopId: 'other' });
     expect(state.selectedRouteStopId).toBe('other');

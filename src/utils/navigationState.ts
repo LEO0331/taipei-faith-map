@@ -1,5 +1,5 @@
 import type { ResolvedCulturalRoute } from '../features/cultural-routes/routeTypes';
-import type { MapFocusRequest } from '../components/ReligiousOrganizationMap';
+import type { MapFocusRequest } from '../components/mapFocusTypes';
 
 export type ExplorationMode = 'map' | 'calendar' | 'routes' | 'heritage';
 type NavigationState = {
