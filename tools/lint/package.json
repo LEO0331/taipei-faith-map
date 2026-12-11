@@ -1,0 +1,14 @@
+{
+  "name": "taipei-faith-map-guardrails",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "eslint": "9.39.4",
+    "@typescript-eslint/parser": "8.73.0",
+    "@typescript-eslint/eslint-plugin": "8.73.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "6.0.3",
+    "globals": "16.4.0"
+  }
+}

@@ -10,7 +10,7 @@
 .garden-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-block: 24px 18px; }
 .garden-heading h2, .quiet-garden > header h2 { font: 500 clamp(26px, 4vw, 40px)/1.25 Georgia, 'Noto Serif TC', serif; letter-spacing: -.02em; margin: 0 0 10px; }
 .garden-heading p, .quiet-garden > header p { color: var(--garden-muted); margin: 0; font-size: 14px; }
-.garden-heading .garden-kicker { color: #6b7856; font: 600 10px/1.6 ui-sans-serif, sans-serif; letter-spacing: .12em; margin-bottom: 8px; }
+.garden-heading .garden-kicker { color: #526044; font: 600 10px/1.6 ui-sans-serif, sans-serif; letter-spacing: .12em; margin-bottom: 8px; }
 .garden-connection-pill { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #bdcfb9; background: #e6eee0; color: #365441; border-radius: 999px; padding: 7px 12px; font-size: 12px; }
 .garden-connection-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #5c7d49; }
 .garden-connection-pill[data-connected='false'] { background: #efefe3; border-color: #d3d5c7; color: #666e5c; }

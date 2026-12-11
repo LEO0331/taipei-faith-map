@@ -8,7 +8,7 @@ The source checks cover published references in profiles, traditions, events, ro
 
 ## Reviewed baseline
 
-The committed [baseline metadata](../scripts/monthly-content-baseline.json) identifies the owner-merged government data commit `ccf7cf1`, curated snapshot `e964b80`, and the 2026-11-09 comparison date. The canonical data is [religious-organizations.json](../public/data/religious-organizations.json). The file also records deterministic content signatures and the published dataset update timestamp observed when establishing the baseline. The government diff compares normalized field values. The signatures guard the inputs to the reviewed comparison.
+The committed [baseline metadata](../scripts/monthly-content-baseline.json) identifies the owner-merged government data commit `ccf7cf1`, curated snapshot `bbe29ee`, and the 2026-12-09 comparison date. The canonical data is [religious-organizations.json](../public/data/religious-organizations.json). The file also records deterministic content signatures and the published dataset update timestamp observed when establishing the baseline. The government diff compares normalized field values. The signatures guard the inputs to the reviewed comparison.
 
 The monitor re-runs the existing offline audit as of the baseline date against the matching reviewed inputs. Existing warnings receive deterministic fingerprints and the label **baseline-known**. New ages, event phases and changed observations can surface separately. When the tracked inputs differ from the baseline signatures, the workflow reports **Monitoring incomplete** and requests human review before a new comparison. The monitor never writes a baseline.
 
@@ -48,3 +48,5 @@ node --import tsx scripts/monthlyContentReview.ts --out .supabase-test/monthly-r
 ```
 
 This command writes reports locally and has no Issue credentials. The initial local check on 2026-11-09 retrieved 551 official records with zero normalized record changes. Of 29 cultural URLs, two returned HTTP 403. The report recorded 352 baseline-known findings, zero structural findings and one approaching Qingshan event review. Its overall result was **Monitoring incomplete** because of the two inconclusive source checks. Live Actions dispatch, tracker mutation and scheduled execution await merge and operator verification.
+
+The December baseline update in PR #32 also records an explicit reviewed completion receipt for the 2026 Qingshan event. Its completed-event fingerprint is accepted only for the reviewed occurrence. This is not source-redirect acceptance or proof of external community review. Keep the receipt and baseline changes owner-reviewed; the monitoring workflow never updates them automatically.

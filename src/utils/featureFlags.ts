@@ -5,7 +5,7 @@ type PublicFeatureEnvironment = {
   VITE_QUIET_CORNER_ENABLED?: string;
 };
 
-/** Social features are deliberately opt-in at build time and off in public releases. */
+/** Social features default off; Pages explicitly enables only the authorized Garden pilot. */
 export function getFeatureFlags(environment: PublicFeatureEnvironment = {
   VITE_FAITH_MOMENTS_ENABLED: import.meta.env.VITE_FAITH_MOMENTS_ENABLED,
   VITE_QUIET_PRESENCE_ENABLED: import.meta.env.VITE_QUIET_PRESENCE_ENABLED,

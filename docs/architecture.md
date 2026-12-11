@@ -29,7 +29,7 @@ The Supabase SDK is dynamically imported only when an optional shared operation 
 - `VITE_QUIET_PRESENCE_ENABLED`: private shared garden, off by default.
 - `VITE_QUIET_CORNER_ENABLED`: approved-note board, off by default.
 
-Only public project configuration belongs in `VITE_` variables. Build validation rejects privileged credential patterns. The repository's Pages workflow explicitly keeps both shared flags false.
+Only public project configuration belongs in `VITE_` variables. Build validation rejects privileged credential patterns. The current Pages workflow enables only Quiet Presence for the owner-authorized Garden pilot (`true`); Quiet Corner stays `false`. The default local build still keeps both off. The controlled CI mock build enables both only in an unpublished fixture, with fake public configuration and intercepted requests.
 
 ## Anonymous companionship
 

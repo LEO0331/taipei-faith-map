@@ -226,7 +226,7 @@ function FocusedOrganizationMarker({ request, suspended, language, onExplore }: 
       marker.getElement()?.setAttribute('aria-label', label);
       marker.getElement()?.setAttribute('title', label);
       const content = document.createElement('div');
-      content.innerHTML = renderPopup(organization, language, historical);
+      content.append(renderPopup(organization, language, historical));
       const button = content.querySelector<HTMLButtonElement>('button[data-faith-organization]');
       const openSpace = (event: MouseEvent) => {
         // Do not also invoke the ordinary clustered-popup delegation bridge.
@@ -324,31 +324,54 @@ function renderPopup(item: ReligiousOrganization, language: Language, currentLoc
     [t.address, item.address],
     [t.phone, item.phone],
   ].filter(([, value]) => value);
-  const festivals = item.festivalDates
-    .map((date) => `<span class="popup-chip">${escapeHtml(date)}</span>`)
-    .join('');
-
-  return `
-    <article class="map-popup">
-      <h3>${escapeHtml(item.name)}</h3>
-      ${currentLocation ? `<p class="popup-location-note">${escapeHtml(currentLocationNotice(language))}</p>` : ''}
-      ${rows
-        .map(
-          ([label, value]) =>
-            `<p><strong>${escapeHtml(label ?? '')}</strong><span>${escapeHtml(value ?? '')}</span></p>`,
-        )
-        .join('')}
-      ${
-        festivals
-          ? `<div class="popup-festivals"><strong>${escapeHtml(t.festivalDates)}</strong><div>${festivals}</div></div>`
-          : ''
-      }
-      <a href="${getGoogleMapsUrl(item.latitude, item.longitude)}" target="_blank" rel="noreferrer">
-        ${escapeHtml(t.openGoogleMaps)}
-      </a>
-      <button type="button" class="primary-button popup-explore" data-faith-organization="${escapeHtml(item.id)}">${escapeHtml(t.exploreFaithSpace)}</button>
-    </article>
-  `;
+  // Leaflet accepts an HTMLElement. Keep all source fields out of HTML parsing.
+  const article = document.createElement('article');
+  article.className = 'map-popup';
+  const heading = document.createElement('h3');
+  heading.textContent = item.name;
+  article.append(heading);
+  if (currentLocation) {
+    const notice = document.createElement('p');
+    notice.className = 'popup-location-note';
+    notice.textContent = currentLocationNotice(language);
+    article.append(notice);
+  }
+  for (const [label, value] of rows) {
+    const row = document.createElement('p');
+    const title = document.createElement('strong');
+    title.textContent = label ?? '';
+    const detail = document.createElement('span');
+    detail.textContent = value ?? '';
+    row.append(title, detail);
+    article.append(row);
+  }
+  if (item.festivalDates.length) {
+    const festivals = document.createElement('div');
+    festivals.className = 'popup-festivals';
+    const title = document.createElement('strong');
+    title.textContent = t.festivalDates;
+    const chips = document.createElement('div');
+    for (const date of item.festivalDates) {
+      const chip = document.createElement('span');
+      chip.className = 'popup-chip';
+      chip.textContent = date;
+      chips.append(chip);
+    }
+    festivals.append(title, chips);
+    article.append(festivals);
+  }
+  const link = document.createElement('a');
+  link.href = getGoogleMapsUrl(item.latitude, item.longitude);
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.textContent = t.openGoogleMaps;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'primary-button popup-explore';
+  button.dataset.faithOrganization = item.id;
+  button.textContent = t.exploreFaithSpace;
+  article.append(link, button);
+  return article;
 }
 
 function MapLegend({ language }: { language: Language }) {
@@ -363,17 +386,4 @@ function MapLegend({ language }: { language: Language }) {
       ))}
     </div>
   );
-}
-
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => {
-    const entities: Record<string, string> = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#039;',
-    };
-    return entities[char];
-  });
 }

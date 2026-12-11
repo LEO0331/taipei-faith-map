@@ -1,0 +1,109 @@
+name: Engineering Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:setup
+      - name: Static analysis, architecture and type checks
+        run: |
+          npm run lint
+          npm run lint:test
+          npm run typecheck
+          npm run typecheck:edge
+      - name: Advisory unused-export inventory
+        run: npm run audit:exports
+      - name: Validate workflow definitions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -shellcheck= -pyflakes=
+      - name: Unit and integration tests
+        run: npm test
+      - name: Offline cultural data audit
+        run: npm run content:audit
+      - name: Build and verify static Pages output
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_QUIET_PRESENCE_ENABLED: 'false'
+          VITE_QUIET_CORNER_ENABLED: 'false'
+        run: |
+          npm run build
+          node scripts/checkPagesBuild.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Allow Chromium sandbox user namespaces
+        run: |
+          # Ubuntu 24.04+ restricts unprivileged user namespaces via AppArmor.
+          # Scope the exception to Playwright's headless Chromium, not the host.
+          if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ]; then
+            sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile faith-ci-chromium /home/runner/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          fi
+      - name: Build solo Pages fixture
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_QUIET_PRESENCE_ENABLED: 'false'
+          VITE_QUIET_CORNER_ENABLED: 'false'
+        run: npm run build
+      - name: Browser navigation, responsive accessibility and offline behavior
+        run: npm run test:browser
+      - name: Browser soundscape lifecycle
+        run: npm run test:browser:audio
+      - name: Build isolated passive-reading fixture
+        env:
+          GITHUB_PAGES: 'true'
+          VITE_QUIET_PRESENCE_ENABLED: 'true'
+          VITE_QUIET_CORNER_ENABLED: 'true'
+          VITE_SUPABASE_URL: https://faith-ci.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_only
+          VITE_SUPABASE_TURNSTILE_SITE_KEY: ci_fixture_site_key
+        run: npm run build -- --outDir .supabase-test/controlled-dist
+      - name: Browser passive read with mocked RPC only
+        env:
+          FAITH_BROWSER_MOCK_PASSIVE: 'true'
+        run: npm run test:browser:passive
+      - name: Upload controlled browser reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: controlled-browser-reports
+          path: .supabase-test/browser-results/
+          include-hidden-files: true
+          if-no-files-found: ignore

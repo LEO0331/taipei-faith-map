@@ -193,3 +193,7 @@ Quiet Corner adds up to 15 approved, unexpired notes to the neutral garden. New 
 Corner is controlled independently by `VITE_QUIET_CORNER_ENABLED=false`; the database posting switch also starts off. See [moderation, retention and deployment checks](docs/quiet-corner-moderation.md). No remote database, function, secret or moderation schedule has been deployed by this release. Complete the documented operational checks before enabling it.
 
 The implementation and verification record is in [docs/release-v1.5.md](docs/release-v1.5.md), including configuration, actual test results and remaining operational checks.
+
+## Engineering quality
+
+See [engineering quality gates](docs/engineering-quality.md) for pre-merge static, browser and accessibility checks and isolated fixtures. The public Garden-only pilot is unchanged. Agent constraints are in [AGENTS.md](AGENTS.md).

@@ -22,10 +22,10 @@ jobs:
     outputs:
       notify: ${{ steps.report.outputs.notify }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
       - run: npm ci
@@ -49,7 +49,7 @@ jobs:
           node -e 'const data = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); console.log("notify=" + (data.notify === true))' "$output/report.json" >> "$GITHUB_OUTPUT"
       - name: Upload sanitized reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: monthly-cultural-content-review
           path: |
@@ -66,13 +66,13 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: monthly-cultural-content-review
           path: ${{ runner.temp }}/monthly-review

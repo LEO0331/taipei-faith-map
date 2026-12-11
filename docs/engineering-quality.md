@@ -1,0 +1,43 @@
+# Engineering quality gates
+
+Engineering Quality runs on pull requests, main pushes and manual dispatch with contents-read permission. It has no deploy job, repository secrets or hosted project variables. The production deployment workflow remains separate and preserves the Garden-only pilot.
+
+## Local checks
+
+```sh
+npm ci
+npm run lint:setup
+npm run check:fast
+npm run content:audit
+npm run audit:exports
+GITHUB_PAGES=true VITE_QUIET_PRESENCE_ENABLED=false VITE_QUIET_CORNER_ENABLED=false npm run build
+node scripts/checkPagesBuild.mjs
+npx --no-install playwright install chromium
+npm run test:browser
+npm run test:browser:audio
+```
+
+For the isolated passive-reading browser fixture (never hosted credentials):
+
+```sh
+GITHUB_PAGES=true VITE_QUIET_PRESENCE_ENABLED=true VITE_QUIET_CORNER_ENABLED=true \
+VITE_SUPABASE_URL=https://faith-ci.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ci_fixture_only \
+VITE_SUPABASE_TURNSTILE_SITE_KEY=ci_fixture_site_key npm run build -- --outDir .supabase-test/controlled-dist
+FAITH_BROWSER_MOCK_PASSIVE=true npm run test:browser:passive
+```
+
+The browser job exercises the existing real Chromium navigation, responsive layouts, axe checks, offline shell and soundscape scripts. Mock passive mode serves local files at a synthetic origin and intercepts only approved-note reads; all other destinations are blocked. The result explicitly says mock-passed. Operator-only live passive verification remains separate; it may not run under CI without mock mode. No CAPTCHA solve, guest creation, posting, moderation, real Realtime or hosted role proof is implied.
+
+On Ubuntu runners that restrict unprivileged user namespaces, CI loads a scoped AppArmor profile for Playwright's installed headless Chromium. Chromium's own sandbox remains enabled in all three scripts; the host-wide user namespace restriction is not disabled.
+
+## Static checks
+
+The architecture guardrail suite uses Node's built-in test runner (`npm run lint:test`); its `.node-test.mjs` filename deliberately avoids Vitest's default test discovery. Both suites are required.
+
+ESLint, typescript-eslint and React Hooks lint use a separate locked development-only package under tools/lint. Its transitive closure is copied from the existing publicsafetydashboard lock at b7de71f9247620df3d11c2dc1e6d2d4fb2159e42; no new runtime dependencies are installed by the site build. Existing latest specs are replaced with their current locked versions (no version upgrades). Upgrade the isolated lock with npm install --prefix tools/lint when intentionally updating tooling; verify npm ci. ESLint 9 is a transitional baseline. Hook rules-of-hooks is an error; exhaustive-deps has a baseline budget of 17 warnings (observed in the first CI run) to prevent a net increase while existing effects receive behavioral review. The existing map popup HTML-string renderer was replaced with DOM construction and its hostile-source regression test extended; no HTML-sink exception was added. Source checks prohibit direct runtime SDK imports outside the adapter, direct adapter imports outside optional features, raw HTML sinks and explicit session-persistence options. These syntactic rules are regression guardrails, not a security sandbox or proof that indirect/aliased access is impossible.
+
+TypeScript checks the existing app and Node scripts plus a separate strict Edge Function/test configuration. The narrow Deno declarations model only the existing entrypoint APIs; this is Node-side type checking, not hosted Deno runtime verification. The AST-based unused-export inventory is advisory and conservatively treats dynamic imports and namespace consumers as using all exports; review false positives before deletion. It is not Knip or a full dead-code proof. The workflow validates action schemas with pinned actionlint, without optional shellcheck/pyflakes. External action refs are pinned; core checkout/setup and report artifact actions are updated, while the Pages actions retain their verified existing major versions.
+
+## Release boundaries
+
+Require Engineering Quality / source and Engineering Quality / browser plus review before merge. GitHub branch protection must be configured by the owner if required; adding a workflow does not enforce merge blocking by itself. Do not change deployed flags or hosted resources to satisfy these checks. Isolated SQL authorization automation and domain invariants belong to PR B; application lifecycle refactors, PWA budgets and live deployment smoke checks belong to PR C. No automatic formatting rewrite, mutation testing or production telemetry is introduced.
