@@ -1,6 +1,9 @@
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `taipei-faith-map:${SCOPE_URL.pathname}:`;
-const CACHE_NAME = `${CACHE_PREFIX}v1.6a`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.7-dev`; // Replaced with a release hash in the emitted build.
+const MAX_ASSET_ENTRIES = 64;
+const MAX_CACHEABLE_BYTES = 4 * 1024 * 1024;
+let cacheWrites = Promise.resolve();
 const LEGACY_CACHES = ['taipei-faith-map-v1.4', 'taipei-faith-map-v1.5a', 'taipei-faith-map-v1.5b', 'taipei-faith-map-v1.5c'];
 const DATA_FILES = ['data/religious-organizations.json', 'data/religious-summary.json'];
 const SHELL_FILES = ['', 'manifest.webmanifest', 'icons/icon-192.svg', 'icons/icon-512.svg', ...DATA_FILES];
@@ -24,9 +27,21 @@ function staticPath(request) {
   return undefined;
 }
 
-function cacheable(response) {
-  return response.ok && !response.redirected && ['basic', 'default'].includes(response.type)
-    && !/(?:no-store|private)/i.test(response.headers.get('cache-control') || '');
+function cacheable(response, path) {
+  if (!response.ok || response.redirected || !['basic', 'default'].includes(response.type)
+    || /(?:no-store|private)/i.test(response.headers.get('cache-control') || '')) return false;
+  const mime = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (path === '' || path === 'index.html') return mime === 'text/html';
+  if (DATA_FILES.includes(path)) return mime === 'application/json';
+  if (path === 'manifest.webmanifest') return mime === 'application/manifest+json' || mime === 'application/json';
+  if (path.endsWith('.js')) return ['text/javascript', 'application/javascript', 'application/x-javascript'].includes(mime);
+  if (path.endsWith('.css')) return mime === 'text/css';
+  if (path.endsWith('.svg')) return mime === 'image/svg+xml';
+  if (path.endsWith('.png')) return mime === 'image/png';
+  if (path.endsWith('.webp')) return mime === 'image/webp';
+  if (path.endsWith('.woff2')) return ['font/woff2', 'application/font-woff2'].includes(mime);
+  if (path.endsWith('.woff')) return ['font/woff', 'application/font-woff', 'application/x-font-woff'].includes(mime);
+  return false;
 }
 
 async function fetchWithDeadline(request) {
@@ -45,9 +60,22 @@ async function fetchWithDeadline(request) {
 }
 
 async function save(cache, key, response) {
-  if (cache && cacheable(response)) {
-    try { await cache.put(key, response.clone()); } catch { /* Storage failure must not prevent an online response. */ }
-  }
+  const path = new URL(key).pathname.slice(SCOPE_URL.pathname.length);
+  if (!cache || !cacheable(response, path)) return;
+  // Serialize admission so concurrent lazy imports cannot exceed the budget.
+  // Never evict a chunk from an active release: when full, serve online only.
+  const write = cacheWrites.then(async () => {
+    try {
+      if ((await response.clone().arrayBuffer()).byteLength > MAX_CACHEABLE_BYTES) return;
+      if (path.startsWith('assets/') && !(await cache.match(key))) {
+        const keys = await cache.keys();
+        if (keys.filter(request => new URL(request.url).pathname.startsWith(SCOPE_URL.pathname + 'assets/')).length >= MAX_ASSET_ENTRIES) return;
+      }
+      await cache.put(key, response.clone());
+    } catch { /* Storage failure must not prevent an online response. */ }
+  });
+  cacheWrites = write;
+  await write;
 }
 
 async function openCache() {
@@ -90,7 +118,7 @@ async function prepareShell() {
       await save(cache, scopedUrl(path), response);
       // Cache the current entry bundle too. Lazy features are available offline
       // only after a controlled visit has fetched them; map tiles are never cached.
-      if (path === '' && cacheable(response)) {
+      if (path === '' && cacheable(response, path)) {
         const html = await response.text();
         const assets = new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match => new URL(match[1], SCOPE_URL).href));
         for (const url of assets) {

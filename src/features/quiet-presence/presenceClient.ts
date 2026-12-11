@@ -2,6 +2,8 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { getGuestSession, QuietServiceUnavailableError, stopOptionalAuthRefresh } from '../../services/supabaseClient';
 import { AVATAR_VARIANTS, GARDEN_DEFAULT_SEAT, parseGesture, QUIET_GARDEN_CHANNEL, reconcilePresence, SEAT_IDS } from './presenceTypes';
 import type { GardenGesture, GestureEvent, PresenceState } from './presenceTypes';
+import { transitionPresence, isPresenceLive, hasJoinedPresence } from './presenceLifecycle';
+import type { PresencePhase } from './presenceLifecycle';
 
 export type GardenConnection = { guestKey: string; perform: (gesture: GardenGesture, seatId?: NonNullable<PresenceState['seatId']>) => Promise<boolean>; leave: () => Promise<void> };
 
@@ -40,7 +42,8 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   let own: PresenceState = { guestKey, avatarVariant: AVATAR_VARIANTS[parseInt(guestKey.slice(0, 2), 16) % AVATAR_VARIANTS.length], gesture: 'idle', seatId: GARDEN_DEFAULT_SEAT };
   let desiredOwn = own;
   const channel = client.channel(QUIET_GARDEN_CHANNEL, { config: { private: true, presence: { key: guestKey }, broadcast: { ack: true, self: false } } });
-  let live = true, joined = false, connected = false, lastPose = -Infinity, lastWave = -Infinity, nonce = 0;
+  let phase: PresencePhase = 'joining';
+  let lastPose = -Infinity, lastWave = -Infinity, nonce = 0;
   let poseConfirmed = false;
   let peers: PresenceState[] = [];
   const receivedNonces = new Map<string, number>();
@@ -51,7 +54,6 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   let pendingWave: ResolveAction | undefined;
   let actionTimer: ReturnType<typeof setTimeout> | undefined;
   let registrationTimer: ReturnType<typeof setTimeout> | undefined;
-  let registering = false;
   let actionEpoch = 0;
   let sending = false;
   let cancelActiveAction: (() => void) | undefined;
@@ -62,7 +64,6 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
     actionTimer = undefined;
     if (registrationTimer) clearTimeout(registrationTimer);
     registrationTimer = undefined;
-    registering = false;
     pendingPose?.(false); pendingPose = undefined;
     pendingWave?.(false); pendingWave = undefined;
     desiredOwn = own;
@@ -71,7 +72,7 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   const scheduleAction = () => {
     if (actionTimer) clearTimeout(actionTimer);
     actionTimer = undefined;
-    if (!live || !connected || sending) return;
+    if (phase !== 'connected' || sending) return;
     if (pendingPose && poseConfirmed && own.gesture === desiredOwn.gesture && own.seatId === desiredOwn.seatId) {
       pendingPose(true); pendingPose = undefined;
     }
@@ -111,7 +112,7 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
         cancelled,
         new Promise<boolean>(resolve => { deadline = setTimeout(() => resolve(false), ACTION_ACK_MS); }),
       ]);
-      const current = live && connected && epoch === actionEpoch && !signal?.aborted;
+      const current = phase === 'connected' && epoch === actionEpoch && !signal?.aborted;
       if (accepted && current && !wave) { own = next; poseConfirmed = true; }
       resolveAction(accepted && current);
     } catch { resolveAction(false); }
@@ -124,8 +125,9 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   };
 
   const leave = async () => {
-    if (!live) return;
-    live = false;
+    if (!isPresenceLive(phase)) return;
+    const joined = hasJoinedPresence(phase);
+    phase = transitionPresence(phase, 'leave');
     cancelActions();
     if (timeout) clearTimeout(timeout);
     signal?.removeEventListener('abort', aborted);
@@ -138,14 +140,14 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   const aborted = () => { void leave(); };
   signal?.addEventListener('abort', aborted, { once: true });
   channel.on('presence', { event: 'sync' }, () => {
-    if (!live) return;
+    if (phase !== 'connected' && phase !== 'registering' && phase !== 'reregistering') return;
     peers = reconcilePresence(channel.presenceState(), guestKey);
     const currentKeys = new Set(peers.map(peer => peer.guestKey));
     for (const key of receivedNonces.keys()) if (!currentKeys.has(key)) receivedNonces.delete(key);
     onPeers(peers);
   }).on('broadcast', { event: 'gesture' }, ({ payload }) => {
     const event = parseGesture(payload);
-    if (!live || !event || !peers.some(peer => peer.guestKey === event.guestKey) || event.nonce <= (receivedNonces.get(event.guestKey) ?? -1)) return;
+    if (phase !== 'connected' || !event || !peers.some(peer => peer.guestKey === event.guestKey) || event.nonce <= (receivedNonces.get(event.guestKey) ?? -1)) return;
     receivedNonces.set(event.guestKey, event.nonce); onGesture?.(event);
   });
 
@@ -154,7 +156,7 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
       rejectJoin = reject;
       timeout = setTimeout(() => { onStatus?.('unavailable'); void leave(); }, 10_000);
       const register = async (epoch: number) => {
-        if (!live || epoch !== actionEpoch) return;
+        if (!isPresenceLive(phase) || epoch !== actionEpoch) return;
         const delay = presenceDelay(client, TRACK_SLOTS);
         if (delay) {
           registrationTimer = setTimeout(() => void register(epoch), delay);
@@ -163,20 +165,21 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
         countPresenceAttempt(client);
         try {
           if (await channel.track(own, { timeout: ACTION_ACK_MS }) !== 'ok') throw new QuietServiceUnavailableError();
-          if (!live || epoch !== actionEpoch) return;
-          registering = false; poseConfirmed = true; joined = true; connected = true;
+          if (!isPresenceLive(phase) || epoch !== actionEpoch) return;
+          phase = transitionPresence(phase, 'registered'); poseConfirmed = true;
           if (timeout) clearTimeout(timeout);
           rejectJoin = undefined;
           onStatus?.('connected'); resolve();
         } catch {
-          if (live && epoch === actionEpoch) { onStatus?.('unavailable'); void leave(); }
+          if (isPresenceLive(phase) && epoch === actionEpoch) { onStatus?.('unavailable'); void leave(); }
         }
       };
       channel.subscribe(status => {
-        if (!live) return;
+        if (!isPresenceLive(phase)) return;
         if (status === 'SUBSCRIBED') {
-          if (connected || registering) return;
-          registering = true;
+          const next = transitionPresence(phase, 'subscribed');
+          if (next === phase) return;
+          phase = next;
           const delay = presenceDelay(client, TRACK_SLOTS);
           if (delay) {
             if (timeout) clearTimeout(timeout);
@@ -184,11 +187,13 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
           }
           void register(actionEpoch);
         } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
-          if (joined && !connected && !registering) return;
-          connected = false;
+          const next = transitionPresence(phase, 'interrupted');
+          if (next === phase) return;
+          const joined = hasJoinedPresence(phase);
           cancelActions();
           if (!joined) { onStatus?.('unavailable'); void leave(); }
           else {
+            phase = next;
             peers = []; onPeers([]); onStatus?.('reconnecting');
             if (timeout) clearTimeout(timeout);
             timeout = setTimeout(() => { onStatus?.('unavailable'); void leave(); }, 10_000);
@@ -199,7 +204,7 @@ export async function joinQuietGarden({ captchaToken, onCaptchaConsumed, signal,
   } catch { await leave(); throw new QuietServiceUnavailableError(); }
 
   return { guestKey, leave, perform: (gesture, seatId) => {
-    if (!live || !connected || signal?.aborted || !['idle', 'wave', 'sit'].includes(gesture)
+    if (phase !== 'connected' || signal?.aborted || !['idle', 'wave', 'sit'].includes(gesture)
       || (seatId !== undefined && !SEAT_IDS.includes(seatId))) return Promise.resolve(false);
     if (gesture !== 'wave') {
       desiredOwn = { ...desiredOwn, gesture, seatId: seatId ?? desiredOwn.seatId };

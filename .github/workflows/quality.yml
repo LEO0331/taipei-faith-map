@@ -49,6 +49,7 @@ jobs:
         run: |
           npm run build
           node scripts/checkPagesBuild.mjs
+          node scripts/checkBundleBudget.mjs
 
   sql-authorization:
     runs-on: ubuntu-latest

@@ -14,6 +14,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      worker_sha: ${{ steps.release.outputs.worker_sha }}
     permissions:
       contents: read
       pages: read
@@ -47,7 +49,13 @@ jobs:
           VITE_QUIET_CORNER_ENABLED: 'false'
 
       - name: Verify GitHub Pages assets
-        run: node scripts/checkPagesBuild.mjs
+        run: |
+          node scripts/checkPagesBuild.mjs
+          node scripts/checkBundleBudget.mjs
+
+      - name: Record expected public release
+        id: release
+        run: echo "worker_sha=$(sha256sum dist/sw.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
@@ -70,3 +78,21 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  smoke:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - name: Verify public Pages release
+        env:
+          EXPECTED_WORKER_SHA: ${{ needs.build.outputs.worker_sha }}
+        run: node scripts/smokePages.mjs "$EXPECTED_WORKER_SHA"

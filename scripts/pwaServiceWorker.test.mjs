@@ -6,8 +6,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const source = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 const origin = 'https://example.test';
 const scope = `${origin}/taipei-faith-map/`;
-const current = 'taipei-faith-map:/taipei-faith-map/:v1.6a';
+const current = 'taipei-faith-map:/taipei-faith-map/:v1.7-dev';
 const key = path => new URL(path, scope).href;
+
+function mimeFor(request) {
+  const path = new URL(typeof request === 'string' ? request : request.url).pathname;
+  if (path.endsWith('.json')) return 'application/json';
+  if (path.endsWith('.js')) return 'text/javascript';
+  if (path.endsWith('.css')) return 'text/css';
+  if (path.endsWith('.svg')) return 'image/svg+xml';
+  if (path.endsWith('.webmanifest')) return 'application/manifest+json';
+  return 'text/html';
+}
 
 function worker() {
   const listeners = new Map();
@@ -18,10 +28,11 @@ function worker() {
     return {
       match: vi.fn(async request => entries.get(typeof request === 'string' ? request : request.url)?.clone()),
       put: vi.fn(async (request, response) => entries.set(typeof request === 'string' ? request : request.url, response.clone())),
+      keys: vi.fn(async () => [...entries.keys()].map(url => new Request(url))),
     };
   };
   const caches = { open: vi.fn(async name => cache(name)), keys: vi.fn(async () => [...stores.keys()]), delete: vi.fn(async name => stores.delete(name)) };
-  const fetch = vi.fn(async () => new Response('new', { headers: { 'content-type': 'text/plain' } }));
+  const fetch = vi.fn(async request => new Response('new', { headers: { 'content-type': mimeFor(request) } }));
   const skipWaiting = vi.fn(), claim = vi.fn();
   vm.runInNewContext(source, {
     self: { registration: { scope }, addEventListener: (name, callback) => listeners.set(name, callback), skipWaiting, clients: { claim } },
@@ -73,7 +84,7 @@ describe('scoped public-static service worker', () => {
   it('refreshes HTML online rather than indefinitely serving an old entry bundle', async () => {
     const runtime = worker();
     await runtime.cache(current).put(key(''), new Response('old HTML'));
-    runtime.fetch.mockResolvedValue(new Response('new HTML'));
+    runtime.fetch.mockResolvedValue(new Response('new HTML', { headers: { 'Content-Type': 'text/html' } }));
     expect(await (await runtime.respond('')).text()).toBe('new HTML');
     expect(await (await runtime.cache(current).match(key(''))).text()).toBe('new HTML');
     expect(runtime.fetch.mock.calls[0][1].cache).toBe('no-cache');
@@ -108,7 +119,7 @@ describe('scoped public-static service worker', () => {
 
   it.each(['no-store', 'private, max-age=10'])('does not cache a response marked %s', async value => {
     const runtime = worker();
-    runtime.fetch.mockResolvedValue(new Response('private', { headers: { 'Cache-Control': value } }));
+    runtime.fetch.mockResolvedValue(new Response('private', { headers: { 'Cache-Control': value, 'Content-Type': 'text/html' } }));
     await runtime.respond('');
     expect(await runtime.cache(current).match(key(''))).toBeUndefined();
   });
@@ -150,6 +161,37 @@ describe('scoped public-static service worker', () => {
     expect(await (await runtime.respond('')).text()).toBe('new');
   });
 
+  it('does not cache successful responses with an unexpected MIME type', async () => {
+    const runtime = worker();
+    runtime.fetch.mockResolvedValue(new Response('<html>fallback</html>', { headers: { 'Content-Type': 'text/html' } }));
+    for (const path of ['assets/main-abcdefgh.js', 'assets/main-abcdefgh.css', 'data/religious-organizations.json']) {
+      expect((await runtime.respond(path)).status).toBe(200);
+      expect(await runtime.cache(current).match(key(path))).toBeUndefined();
+    }
+  });
+
+  it('bounds concurrent asset admission without evicting active-release chunks or shell data', async () => {
+    const runtime = worker();
+    await runtime.respond('');
+    await runtime.respond('data/religious-organizations.json');
+    await runtime.respond('assets/entry-abcdefgh.js');
+    await Promise.all(Array.from({ length: 80 }, (_, i) => runtime.respond('assets/chunk' + i + '-abcdefgh.js')));
+    const entries = [...runtime.stores.get(current).keys()];
+    expect(entries.filter(url => url.includes('/assets/'))).toHaveLength(64);
+    expect(entries).toContain(key('assets/entry-abcdefgh.js'));
+    expect(entries).toContain(key(''));
+    expect(entries).toContain(key('data/religious-organizations.json'));
+    expect(await (await runtime.respond('assets/overflow-abcdefgh.js')).text()).toBe('new');
+    expect(await runtime.cache(current).match(key('assets/overflow-abcdefgh.js'))).toBeUndefined();
+  });
+
+  it('does not persist an oversized static response', async () => {
+    const runtime = worker();
+    runtime.fetch.mockResolvedValue(new Response('x'.repeat(4 * 1024 * 1024 + 1), { headers: { 'Content-Type': 'text/javascript' } }));
+    expect((await runtime.respond('assets/large-abcdefgh.js')).status).toBe(200);
+    expect(await runtime.cache(current).match(key('assets/large-abcdefgh.js'))).toBeUndefined();
+  });
+
   it('cleans only this scope and known legacy caches on activation', async () => {
     const runtime = worker();
     for (const name of [current, 'taipei-faith-map:/taipei-faith-map/:old', 'taipei-faith-map-v1.5c', 'another-app-cache', 'taipei-faith-map:/another-copy/:old']) runtime.cache(name);
@@ -162,7 +204,7 @@ describe('scoped public-static service worker', () => {
     const runtime = worker();
     runtime.fetch.mockImplementation(async request => {
       const url = typeof request === 'string' ? request : request.url;
-      return new Response(url === key('') ? '<script src="/taipei-faith-map/assets/main-abcdefgh.js"></script><link href="/taipei-faith-map/assets/main-abcdefgh.css"><script src="https://third.test/api.js"></script>' : 'asset');
+      return new Response(url === key('') ? '<script src="/taipei-faith-map/assets/main-abcdefgh.js"></script><link href="/taipei-faith-map/assets/main-abcdefgh.css"><script src="https://third.test/api.js"></script>' : 'asset', { headers: { 'Content-Type': mimeFor(request) } });
     });
     await runtime.event('install');
     expect(runtime.skipWaiting).not.toHaveBeenCalled();
