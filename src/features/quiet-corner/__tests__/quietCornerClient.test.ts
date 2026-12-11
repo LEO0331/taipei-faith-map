@@ -35,11 +35,15 @@ describe('Quiet Corner client', () => {
     expect(() => sanitizeApprovedNotes({ message: 'malformed' })).toThrow('unavailable');
   });
   it('only submits valid text after an explicit guest action and sends no location or religion fields', async () => {
-    await expect(submitQuietNote(' ')).rejects.toThrow('invalid');
+    for (const invalid of [' ', 'https://example.org', '<tag>', 'x\u202ey', 'x\ty', 'a'.repeat(81)]) {
+      await expect(submitQuietNote(invalid)).rejects.toThrow('invalid');
+    }
     expect(mocks.guest).not.toHaveBeenCalled();
     await submitQuietNote('  A good wish.  ', 'fresh-token');
     expect(mocks.invoke).toHaveBeenCalledWith('submit-quiet-note', expect.objectContaining({ body: { content: 'A good wish.', captchaToken: 'fresh-token' }, timeout: 10000 }));
     expect(mocks.guest).toHaveBeenCalledWith(expect.objectContaining({ captchaToken: 'fresh-token' }));
+    await submitQuietNote('  e\u0301\r\n平安  ', 'fresh-token');
+    expect(mocks.invoke).toHaveBeenLastCalledWith('submit-quiet-note', expect.objectContaining({ body: { content: 'é\n平安', captchaToken: 'fresh-token' } }));
   });
   it('does not reuse a CAPTCHA token consumed by new anonymous authentication', async () => {
     mocks.guest.mockImplementationOnce(async (options: { onCaptchaConsumed?: () => void }) => { options.onCaptchaConsumed?.(); return client; });
